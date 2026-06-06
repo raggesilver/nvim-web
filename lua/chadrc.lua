@@ -38,7 +38,7 @@ M.ui = {
 }
 
 M.base46 = {
-	theme = "gruvbox",
+	theme = "monokai-pro-light",
 	transparency = false,
 	hl_override = require("highlights").override,
 }

@@ -116,6 +116,15 @@ return {
 	},
 
 	{
+		"loctvl842/monokai-pro.nvim",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			require("monokai-pro").setup()
+		end,
+	},
+
+	{
 		-- This plugin works with jsonls to add schemas for all popular config files
 		"b0o/SchemaStore.nvim",
 		lazy = false,
@@ -162,7 +171,14 @@ return {
 	},
 
 	{
+		"JoosepAlviste/nvim-ts-context-commentstring",
+		opts = {
+			enable_autocmd = false,
+		},
+	},
+	{
 		"numToStr/Comment.nvim",
+		-- lazy = false,
 		event = "BufEnter",
 		dependencies = "JoosepAlviste/nvim-ts-context-commentstring",
 		config = function()

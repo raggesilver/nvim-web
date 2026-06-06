@@ -11,6 +11,80 @@ map("n", "<leader>fp", function()
   }
 end, { desc = "Find Files in CWD" })
 
+-- Claude Code: persistent AI sidebar (right side)
+local claude_buf = nil
+local claude_win = nil
+
+local function claude_open()
+  if not claude_buf or not vim.api.nvim_buf_is_valid(claude_buf) then
+    claude_buf = vim.api.nvim_create_buf(false, true)
+  end
+
+  local win = vim.api.nvim_open_win(claude_buf, true, {
+    split = "right",
+    win = -1,
+  })
+  claude_win = win
+
+  vim.wo[win].winfixwidth = true
+  vim.wo[win].number = false
+  vim.wo[win].relativenumber = false
+  vim.wo[win].signcolumn = "no"
+
+  if vim.bo[claude_buf].channel == 0 then
+    vim.fn.termopen({ "/Users/paulo/.local/bin/claude" }, {
+      on_exit = function()
+        claude_buf = nil
+        claude_win = nil
+      end,
+    })
+  end
+end
+
+local function claude_toggle()
+  if claude_win and vim.api.nvim_win_is_valid(claude_win) then
+    vim.api.nvim_win_close(claude_win, false)
+    claude_win = nil
+    return
+  end
+  claude_open()
+end
+
+map("n", "<leader>cc", claude_toggle, { desc = "Toggle Claude Code sidebar" })
+
+-- Toggle zoom: float a copy of the current buffer, close it to reveal the original
+local zoom_win = nil
+
+map("n", "<leader>cz", function()
+  if zoom_win and vim.api.nvim_win_is_valid(zoom_win) then
+    vim.api.nvim_win_close(zoom_win, false)
+    zoom_win = nil
+    return
+  end
+
+  local buf = vim.api.nvim_get_current_buf()
+  local width = math.floor(vim.o.columns * 0.93)
+  local height = math.floor(vim.o.lines * 0.93)
+
+  zoom_win = vim.api.nvim_open_win(buf, true, {
+    relative = "editor",
+    width = width,
+    height = height,
+    col = math.floor((vim.o.columns - width) / 2),
+    row = math.floor((vim.o.lines - height) / 2),
+    style = "minimal",
+    border = "rounded",
+  })
+
+  -- Close the float with Esc in normal mode
+  vim.keymap.set("n", "<Esc>", function()
+    if zoom_win and vim.api.nvim_win_is_valid(zoom_win) then
+      vim.api.nvim_win_close(zoom_win, false)
+      zoom_win = nil
+    end
+  end, { buffer = buf, desc = "Close zoom float" })
+end, { desc = "Toggle window zoom" })
+
 -- Code actions
 map("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "LSP Code Action" })
 
@@ -106,4 +180,11 @@ if vim.g.neovide then
   end, {
     desc = "LSP Signature Help",
   })
+
+  -- Shift+Enter in terminal to send a literal newline (instead of Enter which
+  -- sends the command). This makes it possible to type multi-line prompts in
+  -- Claude Code.
+  vim.keymap.set("t", "<S-CR>", function()
+    vim.api.nvim_feedkeys("\x1b[13;2u", "t", true)
+  end, { noremap = true })
 end
